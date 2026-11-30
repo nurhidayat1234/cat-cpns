@@ -250,6 +250,25 @@ commit bila ada perubahan. Kalau API BKN belum memuat satu pun formasi CPNS,
 kartu menampilkan catatan jujur bahwa yang tampil adalah seleksi lain yang
 sedang dibuka — bukan CPNS.
 
+**Sinkronisasi gagal karena API BKN 502** (1 Des 2026 ~00:35 WIB): run
+terjadwal 30 Nov 17:35 UTC gagal di langkah "Ambil data formasi dari API
+SSCASN" setelah 12 detik — API `api-rekrutmen.bkn.go.id/portal/api/spf`
+mengembalikan HTTP 502 Bad Gateway (gateway Kong hidup, upstream BKN-nya
+mati; portal sscasn.bkn.go.id sendiri hidup, dan 502 terjadi juga dengan
+User-Agent browser). Terakhir sukses 30 Nov 04:46 UTC; API masih 502 saat
+diperiksa 1 Des ~00:5x WIB. Dampak: tidak ada — skrip keluar non-zero
+tanpa menimpa file, jadi situs tetap menampilkan data 26 Nov (2.012
+formasi) dan tetap jalan normal; yang tertunda hanya pembaruan data.
+**Perbaikan (1 Des 2026)**: `scripts/fetch-formasi.mjs` sekarang mencoba
+sampai 3x dengan jeda 30 detik untuk galat jaringan / HTTP 5xx (HTTP 4xx
+atau bentuk JSON berubah tidak dicoba ulang — itu butuh manusia). Diuji
+lokal: 3x 502 dalam ~74 detik, keluar 1, file tidak tertimpa. Workflow
+tidak memakai secret/token apa pun (hanya token bawaan GitHub), jadi
+tidak ada yang perlu diperbaiki dari sisi hawkeye. Sync berikutnya
+(01:00 WIB) otomatis memakai skrip baru; kalau API BKN masih mati, run
+akan gagal lagi setelah 3 percobaan — wajar sampai BKN memperbaiki
+servernya.
+
 ## File
 
 - `index.html`, `style.css`, `app.js` — aplikasi (statis, tanpa build).

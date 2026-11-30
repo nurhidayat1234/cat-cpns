@@ -22,11 +22,30 @@ const KEEP = [
 // dan `group_pendidikan` (kosong). Rincian lengkap tetap bisa dilihat di
 // portal SSCASN lewat tautan di situs.
 
-const res = await fetch(API, { headers: { Accept: "application/json" } });
-if (!res.ok) {
-  console.error(`API gagal: HTTP ${res.status}`);
+const res = await (async () => {
+  // API BKN kadang mengembalikan 502 sesaat (gateway Kong hidup, upstream-nya
+  // mati — kejadian 30 Nov 2026 17:35 UTC: run gagal karena 502). Coba lagi
+  // sampai 3x dengan jeda 30 detik; hanya untuk galat jaringan / HTTP 5xx.
+  // HTTP 4xx atau bentuk JSON yang berubah TIDAK dicoba ulang — itu butuh
+  // manusia, bukan waktu.
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  let lastError = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const r = await fetch(API, { headers: { Accept: "application/json" } });
+      if (r.ok) return r;
+      lastError = `HTTP ${r.status}`;
+      if (r.status < 500) break; // 4xx: jangan buang waktu mencoba lagi
+      console.error(`Percobaan ${attempt}/3: API gagal: HTTP ${r.status}`);
+    } catch (e) {
+      lastError = `galat jaringan: ${e.cause?.code || e.message}`;
+      console.error(`Percobaan ${attempt}/3: ${lastError}`);
+    }
+    if (attempt < 3) await sleep(30000);
+  }
+  console.error(`API gagal setelah 3 percobaan (${lastError}) — data lama dipertahankan`);
   process.exit(1);
-}
+})();
 const body = await res.json();
 if (body?.error !== false || !Array.isArray(body?.data)) {
   console.error("API mengembalikan bentuk tak dikenal:", JSON.stringify(body).slice(0, 200));
