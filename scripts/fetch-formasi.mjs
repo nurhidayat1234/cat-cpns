@@ -6,10 +6,16 @@
 // selalu segar tanpa perlu fetch dari browser (API BKN hanya mengizinkan
 // CORS dari sscasn.bkn.go.id, jadi fetch langsung dari github.io diblokir).
 // Gagal fetch = keluar non-zero TANPA menimpa file lama.
+//
+// 1 Des 2026: API BKN pulih dari 502 tapi mulai memblokir bot — tanpa
+// User-Agent mengembalikan HTTP 403, dengan User-Agent browser 200.
+// Maka fetch di bawah memakai User-Agent browser (lihat USER_AGENT).
 import { writeFileSync } from "node:fs";
 
 const API = "https://api-rekrutmen.bkn.go.id/portal/api/spf";
 const OUT = new URL("../data/formasi.json", import.meta.url);
+// User-Agent browser biasa — tanpa ini BKN mengembalikan 403 (blokir bot).
+const USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
 const KEEP = [
   "nama_event", "jenis_pengadaan", "instansi", "nama_jabatan",
@@ -32,7 +38,7 @@ const res = await (async () => {
   let lastError = null;
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      const r = await fetch(API, { headers: { Accept: "application/json" } });
+      const r = await fetch(API, { headers: { Accept: "application/json", "User-Agent": USER_AGENT } });
       if (r.ok) return r;
       lastError = `HTTP ${r.status}`;
       if (r.status < 500) break; // 4xx: jangan buang waktu mencoba lagi

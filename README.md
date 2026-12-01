@@ -269,6 +269,17 @@ tidak ada yang perlu diperbaiki dari sisi hawkeye. Sync berikutnya
 akan gagal lagi setelah 3 percobaan — wajar sampai BKN memperbaiki
 servernya.
 
+**API BKN memblokir bot (403) — perbaikan User-Agent** (1 Des 2026 ~08:00
+WIB): pengecekan pagi menemukan API sudah hidup lagi (bukan 502), tapi
+mengembalikan HTTP 403 untuk permintaan tanpa User-Agent dan 200 dengan
+User-Agent browser. `scripts/fetch-formasi.mjs` sekarang mengirim
+User-Agent browser (Chrome 120) di setiap permintaan. Catatan: API BKN
+tidak stabil — sekitar 12:5x WIB hari yang sama API kembali 502 untuk
+semua klien (curl maupun node, dengan atau tanpa User-Agent), jadi
+penarikan manual dua kali gagal 3x 502 dan data tetap versi 26 Nov.
+Skrip dengan User-Agent sudah didorong ke GitHub; sync otomatis tiap 6
+jam akan berhasil sendiri begitu API BKN hidup lagi.
+
 ## File
 
 - `index.html`, `style.css`, `app.js` — aplikasi (statis, tanpa build).
