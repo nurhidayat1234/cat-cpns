@@ -736,7 +736,10 @@ function fillFormasiJenis() {
   const jenis = (formasiData.jenisPengadaan && formasiData.jenisPengadaan.length)
     ? formasiData.jenisPengadaan
     : [...new Set(formasiData.rows.map((r) => r.jenis_pengadaan))];
-  for (const j of jenis) {
+  // Urut abjad supaya CPNS selalu paling atas, bukan tergantung urutan
+  // event yang dikembalikan API (sejak 1 Des 2026: PPPK Guru bisa muncul
+  // duluan karena event Guru Agama terdaftar sebelum event Nasional).
+  for (const j of [...jenis].sort((a, b) => a.localeCompare(b, "id"))) {
     const o = document.createElement("option");
     o.value = j;
     o.textContent = j;

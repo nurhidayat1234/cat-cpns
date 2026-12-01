@@ -3,8 +3,9 @@
 Menjalankan server lokal port 8140 bila belum hidup, lalu memeriksa:
 1. Kartu formasi tampil di beranda (tamu, tanpa login), data dimuat malas
    saat kartu terlihat: statistik cocok dengan data/formasi.json.
-2. Catatan jujur "Formasi CPNS belum tersedia" muncul karena API BKN
-   saat ini belum memuat satu pun formasi CPNS (baru PPPK Sekolah Rakyat).
+2. Catatan jujur "Formasi CPNS belum tersedia" muncul hanya bila data
+   tidak memuat satu pun formasi CPNS; sejak 1 Des 2026 ada CPNS
+   (Seleksi CASN Nasional 2026), jadi catatan itu tidak tampil.
 3. Pencarian (instansi/jabatan/lokasi) + filter jenis pengadaan bekerja.
 4. Klik item membuka rincian; paginasi 10/halaman dengan tombol
    Sebelumnya/Berikutnya + info "Halaman X dari Y" (cari/filter reset ke
@@ -27,6 +28,11 @@ ROOT = Path(__file__).resolve().parent.parent
 PORT = 8140
 BASE = f"http://127.0.0.1:{PORT}/"
 PROXY = {"server": "http://127.0.0.1:18080", "bypass": "127.0.0.1,localhost"}
+
+
+def fmt(n):
+    # Halaman menampilkannya dengan pemisah ribuan id-ID ("2.345").
+    return f"{n:,}".replace(",", ".")
 
 
 def ensure_server():
@@ -92,7 +98,7 @@ def main():
             exp_pages = math.ceil(exp_rows / 10)
             assert page.locator(".formasi-item").count() == 10, "bukan 10 item awal"
             assert "1–10 dari" in page.locator("#formasiStatus").inner_text()
-            assert page.locator("#formasiPageInfo").inner_text() == f"Halaman 1 dari {exp_pages}", \
+            assert page.locator("#formasiPageInfo").inner_text() == f"Halaman 1 dari {fmt(exp_pages)}", \
                 page.locator("#formasiPageInfo").inner_text()
             assert page.locator("#formasiPrev").is_disabled(), "Sebelumnya harus nonaktif di hal. 1"
             assert page.locator("#formasiNext").is_enabled(), "Berikutnya harus aktif di hal. 1"
@@ -104,13 +110,13 @@ def main():
             # Paginasi: Berikutnya -> halaman 2 (item berbeda), Sebelumnya -> kembali.
             page.locator("#formasiNext").click()
             page.wait_for_timeout(300)
-            assert page.locator("#formasiPageInfo").inner_text() == f"Halaman 2 dari {exp_pages}"
+            assert page.locator("#formasiPageInfo").inner_text() == f"Halaman 2 dari {fmt(exp_pages)}"
             assert page.locator(".formasi-item").count() == 10
             assert page.locator("#formasiPrev").is_enabled(), "Sebelumnya harus aktif di hal. 2"
             assert "11–20 dari" in page.locator("#formasiStatus").inner_text()
             page.locator("#formasiPrev").click()
             page.wait_for_timeout(300)
-            assert page.locator("#formasiPageInfo").inner_text() == f"Halaman 1 dari {exp_pages}"
+            assert page.locator("#formasiPageInfo").inner_text() == f"Halaman 1 dari {fmt(exp_pages)}"
             assert page.locator(".formasi-item .formasi-main strong").first.inner_text() == first_title_p1
             print("OK paginasi Berikutnya/Sebelumnya + info halaman")
 
@@ -123,7 +129,7 @@ def main():
             shown = page.locator(".formasi-item").count()
             assert shown == min(10, n_jenis), f"filter jenis: {shown} != {min(10, n_jenis)}"
             assert page.locator("#formasiPageInfo").inner_text() == \
-                f"Halaman 1 dari {math.ceil(n_jenis / 10)}", "filter harus reset ke halaman 1"
+                f"Halaman 1 dari {fmt(math.ceil(n_jenis / 10))}", "filter harus reset ke halaman 1"
             print(f"OK filter jenis '{exp_jenis[0]}': {n_jenis} formasi, halaman 1 dari {math.ceil(n_jenis / 10)}")
             # Pindah ke halaman 2 dulu, lalu ganti filter -> harus kembali ke halaman 1.
             page.locator("#formasiNext").click()
@@ -132,7 +138,7 @@ def main():
             page.locator("#formasiReset").click()
             page.wait_for_timeout(300)
             assert page.locator(".formasi-item").count() == 10, "reset tidak mengembalikan 10 item"
-            assert page.locator("#formasiPageInfo").inner_text() == f"Halaman 1 dari {exp_pages}", \
+            assert page.locator("#formasiPageInfo").inner_text() == f"Halaman 1 dari {fmt(exp_pages)}", \
                 "reset harus kembali ke halaman 1"
 
             # Pencarian teks: reset ke halaman 1, paginasi ikut hasil cari.
@@ -142,7 +148,7 @@ def main():
             assert page.locator(".formasi-item").count() == min(10, n_cari), "pencarian instansi salah"
             assert "Kementerian Sosial" in page.locator(".formasi-item").first.inner_text()
             assert page.locator("#formasiPageInfo").inner_text() == \
-                f"Halaman 1 dari {math.ceil(n_cari / 10)}"
+                f"Halaman 1 dari {fmt(math.ceil(n_cari / 10))}"
             print(f"OK pencarian 'Kementerian Sosial': {n_cari} formasi, halaman 1")
             page.locator("#formasiSearch").fill("zzzz-tidak-ada")
             page.wait_for_timeout(300)

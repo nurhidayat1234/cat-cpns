@@ -237,14 +237,17 @@ cari/filter berubah); tombol
 **Daftar CPNS di SSCASN** ke https://sscasn.bkn.go.id/ (tab baru) dan tautan
 **Lihat di SSCASN** ke https://sscasn.bkn.go.id/daftar-formasi/.
 
-Sumber data: API resmi SSCASN BKN `https://api-rekrutmen.bkn.go.id/portal/api/spf`
-(GET, tanpa parameter — semua seleksi yang sedang dibuka). API itu hanya
+Sumber data: API resmi SSCASN BKN — `https://api-rekrutmen.bkn.go.id/portal/api/event`
+(GET — daftar event yang sedang dibuka) lalu per event
+`https://api-rekrutmen.bkn.go.id/portal/api/spf/<event_id>` (GET — formasi
+event itu); semua baris digabung. API itu hanya
 mengizinkan CORS dari `sscasn.bkn.go.id`, jadi browser situs ini tidak bisa
 mengambilnya langsung: datanya ditarik sisi server oleh
 `scripts/fetch-formasi.mjs` ke `data/formasi.json`, dan halaman memuat file lokal
 itu secara malas (baru saat kartu terlihat). `scripts/fetch-formasi.mjs` hanya
 menyimpan kolom yang ditampilkan (tanpa `persyaratan` yang berulang 3,2 MB,
-tanpa penghasilan yang selalu kosong) — file ~600 KB. GitHub Actions
+tanpa penghasilan yang selalu kosong) — file ~15 MB sejak CPNS Nasional masuk
+(21.429 baris, Des 2026). GitHub Actions
 `.github/workflows/sync-formasi.yml` menjalankan skrip itu tiap 6 jam dan
 commit bila ada perubahan. Kalau API BKN belum memuat satu pun formasi CPNS,
 kartu menampilkan catatan jujur bahwa yang tampil adalah seleksi lain yang
@@ -279,6 +282,25 @@ semua klien (curl maupun node, dengan atau tanpa User-Agent), jadi
 penarikan manual dua kali gagal 3x 502 dan data tetap versi 26 Nov.
 Skrip dengan User-Agent sudah didorong ke GitHub; sync otomatis tiap 6
 jam akan berhasil sendiri begitu API BKN hidup lagi.
+
+**Endpoint lama `/portal/api/spf` dihapus BKN (404) — pindah ke per-event**
+(1 Des 2026 ~21:00 WIB): hawkeye bertanya kenapa situs belum update
+padahal formasi baru sudah ada. Pengecekan menemukan run terjadwal
+15:00 WIB gagal di langkah "Ambil data formasi", dan endpoint lama
+mengembalikan HTTP 404 `Cannot GET /api/spf` (dengan User-Agent browser;
+tanpa User-Agent tetap 403). Portal SSCASN sendiri sudah pindah: chunk JS
+`/_astro/DaftarFormasi.*.js` memanggil `/portal/api/event` dulu, lalu
+`/portal/api/spf/<event_id>` per event. **Perbaikan**: `scripts/fetch-formasi.mjs`
+sekarang mengikuti cara portal itu — tarik daftar event, lalu tarik
+formasi tiap event dan gabungkan (satu event gagal = keluar non-zero,
+file lama utuh). Hasil tarikan pertama: **23.441 formasi, 141.009
+kebutuhan** — termasuk event baru **"Seleksi CASN Nasional 2026" (CPNS,
+21.429 formasi, 132.498 kebutuhan)** dan **46 formasi farmasi/apoteker
+(273 kebutuhan)**. Catatan "Formasi CPNS belum tersedia" di kartu kini
+tidak tampil (CPNS sudah ada), dan dropdown filter jenis pengadaan diurut
+abjad di `app.js` supaya CPNS selalu paling atas. Uji `test-formasi.py`
+lulus penuh (statistik, paginasi 2.345 halaman, filter CPNS 2.143 halaman,
+pencarian, rincian, tautan) dan `test-home-tidy.py` lulus.
 
 ## File
 
